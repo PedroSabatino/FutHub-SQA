@@ -57,14 +57,15 @@ El informe Surefire ejecuto **19 pruebas JUnit**:
 - Errores: 0.
 
 Sin contar `contextLoads`, las pruebas dinamicas de seguridad suman **18 ejecutadas, 4 pasadas y 14 falladas**.
+GitHub Actions puede mostrar el pipeline como exitoso porque los pasos de JUnit y Playwright usan `continue-on-error`; esto conserva y publica los reportes, pero no significa que todas las aserciones hayan pasado.
 
 ## Resultados de sistema
 
 | Prueba Playwright | Ejecutadas | Pasadas | Falladas |
 |---|---:|---:|---:|
-| security.spec.js | 2 | 1 | 1 |
+| security.spec.js | 2 | 0 | 2 |
 
-La prueba de login invalido paso. La prueba de acceso administrativo falló: el backend devolvio `201` en lugar de `403`.
+Ambas pruebas fallaron: el intento de login mostro `Error del servidor: 404` en lugar del mensaje esperado de credenciales invalidas; la llamada directa para crear una cancha devolvio `201` en lugar de `403`.
 
 ## Metricas dinamicas JaCoCo
 
@@ -101,8 +102,8 @@ Informe HTML: [jacoco/index.html](target/site/jacoco/index.html)
 |---|---:|---:|---:|
 | JUnit de seguridad | 18 | 14 | 77,78% |
 | JUnit incluyendo contexto | 19 | 14 | 73,68% |
-| Sistema | 2 | 1 | 50,00% |
-| Seguridad JUnit + Sistema | 20 | 15 | 75,00% |
+| Sistema | 2 | 2 | 100,00% |
+| Seguridad JUnit + Sistema | 20 | 16 | 80,00% |
 
 ## Tabla de trazabilidad
 
@@ -127,14 +128,14 @@ Informe HTML: [jacoco/index.html](target/site/jacoco/index.html)
 | PI-06 | Integracion | AC2 | Tabla de decision propietario/otro usuario | Otro usuario no modifica perfil | Perfil modificado con 200 | Por registrar |
 | PI-07 | Integracion | CO2/CO3 | Particion y prueba positiva de deteccion | Confirmar la presencia de email y cedula | Email y cedula expuestos; prueba pasada | Por registrar |
 | PI-08 | Integracion | RS3* | Inyeccion de fallo y prueba negativa | JSON malformado = 400 sin caida | Bad Request y backend activo | Por registrar |
-| PS-01 | Sistema | AU1/AC1 | Caja negra y tabla de decision | Login invalido muestra error y bloquea | Mensaje visible correcto | Por registrar |
-| PS-02 | Sistema | AC1 | Caja negra y bypass | Usuario normal no crea cancha por API | Creacion permitida con 201 | Por registrar |
+| PS-01 | Sistema | AU1/AC1 | Caja negra y tabla de decision | Login invalido muestra mensaje de credenciales incorrectas | La UI mostro error del servidor 404; prueba fallida | Por registrar |
+| PS-02 | Sistema | AC1 | Caja negra y bypass | Usuario normal no crea cancha por API | Creacion permitida con 201; prueba fallida | Por registrar |
 
 ## Conclusiones
 
 1. Las pruebas unitarias pasaron 2 de 10. Confirman dos controles: rechazo de invitacion a intruso y unicidad por dia.
 2. Las pruebas de integracion pasaron 2 de 8. Confirman respuesta ante JSON malformado y evidencian fugas de datos personales.
 3. Los fallos principales son autenticacion, autorizacion, confidencialidad e integridad.
-4. La resistencia basica ante JSON malformado paso, pero la concurrencia fallo.
+4. La resistencia basica ante JSON malformado paso, pero la concurrencia fallo. Las dos pruebas de sistema tambien fallaron: login con respuesta 404 y bypass administrativo con respuesta 201.
 5. Responsabilidad ahora tiene una prueba dinamica (fallida) que confirma la ausencia de eventos de auditoria en registro, login y eliminacion. No repudio conserva cobertura parcial; faltan verificaciones completas de autoria, timestamps y persistencia de los registros.
 6. JaCoCo arroja 49,82% de instrucciones, 29,09% de ramas y 53,12% de lineas. Los porcentajes no deben interpretarse como seguridad garantizada, sino como alcance real de ejecucion.
