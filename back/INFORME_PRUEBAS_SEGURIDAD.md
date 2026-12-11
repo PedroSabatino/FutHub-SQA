@@ -2,13 +2,13 @@
 
 ## Alcance
 
-El alcance dinamico cubrio **Confidencialidad, Integridad y Autenticidad**. De forma parcial tambien cubrio:
+El alcance dinamico cubrio **Confidencialidad, Integridad y Autenticidad**. En esta ejecucion se amplio **Responsabilidad** con una prueba unitaria de auditoria:
 
-- **Responsabilidad:** ausencia de auditoria al registrar, iniciar sesion y eliminar usuarios.
+- **Responsabilidad:** se exige que registrar, iniciar sesion y eliminar usuarios produzca eventos de auditoria identificables (RE1/RE2). La prueba falla porque no aparecen esos eventos.
 - **No repudio:** firma temporal y autoria ausentes en modificaciones, eliminaciones y partidas falsas.
 - **Resistencia:** JSON malformado y concurrencia.
 
-La cobertura de las tres ultimas subcaracteristicas fue parcial: el alcance principal no incluyo capturas de logs ni inspecciones completas de timestamps. Se justificaron con las pruebas ejecutables disponibles y debe completarse con ListAppender y verificacion de metadatos persistidos.
+No repudio sigue cubierto parcialmente: no se verificaron de forma completa firmas temporales, autoria y trazas persistentes. Resistencia se prueba con JSON malformado y concurrencia. Los cambios se limitaron a pruebas y documentacion; no se modifico el codigo de la aplicacion.
 
 ## Resultados JUnit
 
@@ -16,9 +16,9 @@ La cobertura de las tres ultimas subcaracteristicas fue parcial: el alcance prin
 
 | Clase | Ejecutadas | Pasadas | Falladas |
 |---|---:|---:|---:|
-| UsuarioServiceSecurityTest | 6 | 0 | 6 |
+| UsuarioServiceSecurityTest | 7 | 0 | 7 |
 | PartidoAndEquipoSecurityTest | 3 | 2 | 1 |
-| **Total unitarias** | **9** | **2** | **7** |
+| **Total unitarias** | **10** | **2** | **8** |
 
 Las pruebas pasadas fueron:
 1. `partidoDebeAplicarUnicidadPorDia`.
@@ -30,6 +30,7 @@ Las pruebas fallaron porque:
 - La clave se guarda en texto plano.
 - Edad negativa, edad cero, email invalido y claves vacias/nulas son aceptados.
 - El servicio de partidos no rechaza cancha inexistente, equipo inexistente ni fecha pasada.
+- No se emiten eventos de auditoria al registrar, iniciar sesion o eliminar usuarios (RE1/RE2).
 
 ### Pruebas de integracion - Caja gris
 
@@ -48,14 +49,14 @@ Las seis pruebas falladas evidencian escalamiento de privilegios, suplantacion, 
 
 ### Total JUnit
 
-El informe Surefire ejecuto **18 pruebas JUnit**:
+El informe Surefire ejecuto **19 pruebas JUnit**:
 
-- 17 pruebas de seguridad dinamica: 9 unitarias + 8 integracion.
+- 18 pruebas de seguridad dinamica: 10 unitarias + 8 integracion.
 - 1 prueba de arranque `FuthubApplicationTests.contextLoads`.
-- Resultado conjunto: 18 ejecutadas, 5 pasadas y 13 falladas.
+- Resultado conjunto: 19 ejecutadas, 5 pasadas y 14 falladas.
 - Errores: 0.
 
-Sin contar `contextLoads`, las pruebas dinamicas de seguridad suman **17 ejecutadas, 4 pasadas y 13 falladas**.
+Sin contar `contextLoads`, las pruebas dinamicas de seguridad suman **18 ejecutadas, 4 pasadas y 14 falladas**.
 
 ## Resultados de sistema
 
@@ -79,17 +80,18 @@ Resultado global obtenido:
 
 | Metrica | Resultado |
 |---|---:|
-| Cobertura de instrucciones | 49% |
-| Cobertura de ramas | 28% |
-| Cobertura de paquetes principales | 43 clases |
+| Cobertura de instrucciones | 49,82% |
+| Cobertura de ramas | 29,09% |
+| Cobertura de lineas | 53,12% |
+| Clases analizadas | 43 |
 
 Cobertura por area relevante:
 
 | Paquete | Cobertura de instrucciones | Cobertura de ramas |
 |---|---:|---:|
-| services | 39% | 28% |
-| controllers | 34% | 22% |
-| data | 66% | 50% |
+| services | 39,87% | 28,82% |
+| controllers | 34,47% | 22,22% |
+| data | 66,47% | 50,00% |
 
 Informe HTML: [jacoco/index.html](target/site/jacoco/index.html)
 
@@ -97,10 +99,10 @@ Informe HTML: [jacoco/index.html](target/site/jacoco/index.html)
 
 | Conjunto | Ejecutadas | Falladas | Tasa |
 |---|---:|---:|---:|
-| JUnit de seguridad | 17 | 13 | 76,47% |
-| JUnit incluyendo contexto | 18 | 13 | 72,22% |
+| JUnit de seguridad | 18 | 14 | 77,78% |
+| JUnit incluyendo contexto | 19 | 14 | 73,68% |
 | Sistema | 2 | 1 | 50,00% |
-| Seguridad JUnit + Sistema | 19 | 14 | 73,68% |
+| Seguridad JUnit + Sistema | 20 | 15 | 75,00% |
 
 ## Tabla de trazabilidad
 
@@ -115,6 +117,8 @@ Informe HTML: [jacoco/index.html](target/site/jacoco/index.html)
 | PU-07 | Unitaria | IN1 | Cobertura de rama | Fecha/canchas/equipos invalidos rechazados | Cancha/equipo/fecha aceptados | Por registrar |
 | PU-08 | Unitaria | IN2 | Cobertura de rama y particion | Dos reservas en la misma cancha el mismo dia deben rechazarse | Funcion correcta; rechazo observado | Por registrar |
 | PU-09 | Unitaria | AC2 | Cobertura de ramas | Intruso no puede invitar | Intruso rechazado | Por registrar |
+| PU-10 | JUnit infraestructura | - | Prueba de arranque | Spring arranca sin excepciones | Contexto cargado correctamente | Por registrar |
+| PU-11 | Unitaria | RE1/RE2 | Captura de salida y verificacion de eventos | Registrar, login y eliminacion generan eventos de auditoria | No se encontraron eventos; prueba fallida | Por registrar |
 | PI-01 | Integracion | IN2 | Prueba de concurrencia | 5 partidos persistidos | Solo 1 persistido | Por registrar |
 | PI-02 | Integracion | AU2 | Tabla de decision | Cabecera ajena rechazada | Equipo creado con 201 | Por registrar |
 | PI-03 | Integracion | AU3 | Valores limite e intentos | 16o intento bloqueado con 429 | Todos respondieron 401 | Por registrar |
@@ -123,15 +127,14 @@ Informe HTML: [jacoco/index.html](target/site/jacoco/index.html)
 | PI-06 | Integracion | AC2 | Tabla de decision propietario/otro usuario | Otro usuario no modifica perfil | Perfil modificado con 200 | Por registrar |
 | PI-07 | Integracion | CO2/CO3 | Particion y prueba positiva de deteccion | Confirmar la presencia de email y cedula | Email y cedula expuestos; prueba pasada | Por registrar |
 | PI-08 | Integracion | RS3* | Inyeccion de fallo y prueba negativa | JSON malformado = 400 sin caida | Bad Request y backend activo | Por registrar |
-| PU-10 | JUnit infraestructura | - | Prueba de arranque | Spring arranca sin excepciones | Contexto cargado correctamente | Por registrar |
 | PS-01 | Sistema | AU1/AC1 | Caja negra y tabla de decision | Login invalido muestra error y bloquea | Mensaje visible correcto | Por registrar |
 | PS-02 | Sistema | AC1 | Caja negra y bypass | Usuario normal no crea cancha por API | Creacion permitida con 201 | Por registrar |
 
 ## Conclusiones
 
-1. Las pruebas unitarias pasaron 2 de 9. Confirman dos controles: rechazo de invitacion a intruso y unicidad por dia.
+1. Las pruebas unitarias pasaron 2 de 10. Confirman dos controles: rechazo de invitacion a intruso y unicidad por dia.
 2. Las pruebas de integracion pasaron 2 de 8. Confirman respuesta ante JSON malformado y evidencian fugas de datos personales.
 3. Los fallos principales son autenticacion, autorizacion, confidencialidad e integridad.
 4. La resistencia basica ante JSON malformado paso, pero la concurrencia fallo.
-5. Responsabilidad y No repudio no tienen cobertura dinamica completa. Falta ListAppender, logs de autor/accion/timestamp y verificacion de borrados.
-6. JaCoCo arroja 49% de instrucciones y 28% de ramas. Los porcentajes no deben interpretarse como seguridad garantizada, sino como alcance real de ejecucion.
+5. Responsabilidad ahora tiene una prueba dinamica (fallida) que confirma la ausencia de eventos de auditoria en registro, login y eliminacion. No repudio conserva cobertura parcial; faltan verificaciones completas de autoria, timestamps y persistencia de los registros.
+6. JaCoCo arroja 49,82% de instrucciones, 29,09% de ramas y 53,12% de lineas. Los porcentajes no deben interpretarse como seguridad garantizada, sino como alcance real de ejecucion.

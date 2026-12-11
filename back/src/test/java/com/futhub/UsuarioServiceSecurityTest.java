@@ -13,18 +13,23 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({MockitoExtension.class, OutputCaptureExtension.class})
 class UsuarioServiceSecurityTest {
 
     @Mock
@@ -45,6 +50,27 @@ class UsuarioServiceSecurityTest {
 
         Usuario guardado = captor.getValue().get(0);
         assertNotEquals("Secreto-123", guardado.getClave(), "CO1: la clave quedó almacenada en texto plano");
+    }
+
+    @Test
+    void operacionesDeUsuarioDebenGenerarEventosDeAuditoria(CapturedOutput output) throws IOException {
+        when(dataStore.getUsuarios()).thenReturn(new ArrayList<>());
+        when(dataStore.deleteUsuarioById(anyString())).thenReturn(true);
+
+        UsuarioService service = new UsuarioService(dataStore);
+        CreateUsuarioRequest request = validRequest();
+        UsuarioDTO creado = service.createUsuario(request);
+        service.login(request.getEmail(), request.getClave());
+        service.deleteUsuario(creado.getId());
+
+        assertAll(
+                () -> assertTrue(output.getAll().contains("AUDIT usuario registrado"),
+                        "RE1: falta registrar el alta de usuario"),
+                () -> assertTrue(output.getAll().contains("AUDIT login exitoso"),
+                        "RE1: falta registrar el inicio de sesión"),
+                () -> assertTrue(output.getAll().contains("AUDIT usuario eliminado"),
+                        "RE1/RE2: falta registrar la eliminación de usuario")
+        );
     }
 
     static Stream<Arguments> solicitudesInvalidas() {
